@@ -1,0 +1,122 @@
+body {
+    font-family: 'DM Sans', sans-serif;
+}
+
+.step {
+    display: none;
+}
+
+.step.active {
+    display: block;
+}
+
+.tenant-card {
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.tenant-card:hover {
+    border-color: #059669 !important;
+    background: #f0fdf4;
+}
+
+.progress-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.progress-dot.active {
+    background: #059669;
+    color: #fff;
+}
+
+.progress-dot.inactive {
+    background: #d1d5db;
+    color: #4b5563;
+}
+
+.prog-line {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    display: inline-block;
+}
+
+.prog-line.active {
+    background: #059669;
+}
+
+.prog-line.inactive {
+    background: #d1d5db;
+}
+
+.btn-emerald {
+    background: #059669;
+    color: #fff;
+    font-weight: 600;
+}
+
+.btn-emerald:hover {
+    background: #047857;
+    color: #fff;
+}
+
+.hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qty-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #d1d5db;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.qty-btn:hover {
+    background: #f0fdf4;
+    border-color: #059669;
+}
+
+.menu-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+}
+
+.badge-cart {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #059669;
+    color: #fff;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

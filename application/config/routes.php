@@ -54,4 +54,4 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 // Routing
-include('application/config/routes/authRoutes.php');
+include('application/config/routes/myRoutes.php');

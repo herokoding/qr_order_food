@@ -6,7 +6,7 @@ $route['logout'] = 'auth/logout';
 $route['blocked'] = 'auth/blocked';
 $route['signup'] = 'auth/auth_signup';
 
-// Routing Tenant Controller
+// Routing Admin Controller
 $route['admin/dashboard'] = 'admin/dashboard';
 $route['admin/tenant'] = 'admin/tenants';
 $route['admin/storeTenants'] = 'admin/storeTenants';
@@ -24,3 +24,28 @@ $route['admin/menus'] = 'admin/menus';
 $route['admin/storeMenus'] = 'admin/storeMenus';
 $route['admin/updateMenus'] = 'admin/updateMenus';
 $route['admin/deleteMenus'] = 'admin/deleteMenus';
+$route['admin/updateAccessRole'] = 'admin/saveAccessRole';
+
+// Routing Role Controller
+$route['admin/roles'] = 'admin/roles';
+$route['admin/storeRoles'] = 'admin/storeRoles';
+$route['admin/updateRoles'] = 'admin/updateRoles';
+$route['admin/deleteRoles'] = 'admin/deleteRoles';
+
+// Routing Tenant Controller
+$route['tenant/dashboard'] = 'tenant/index';
+$route['tenant/menus'] = 'tenant/listMenus';
+$route['tenant/getMenus']['get'] = 'tenant/getMenus';
+$route['tenant/storeMenus'] = 'tenant/insertMenus';
+$route['tenant/updateMenus/(:any)'] = 'tenant/editMenus/$1';
+$route['tenant/deleteMenus'] = 'tenant/deleteMenus';
+
+$route['tenant/orders'] = 'order/ordersIn';
+$route['tenant/orders/get_orders_ajax'] = 'order/get_orders_ajax';
+$route['tenant/orders/update_status/(:any)/(:any)'] = 'order/update_status/$1/$2';
+
+// SSE Routing
+$route['tenant/orders_stream'] = 'orders_polling/index';
+
+// Routing Order Controller
+$route['ordered/store'] = 'order/orders_store';

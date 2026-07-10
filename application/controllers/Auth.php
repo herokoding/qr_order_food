@@ -68,7 +68,11 @@ class Auth extends CI_Controller {
                     'tenant_id' => $user->tenant_id
                 ]);
 
-                redirect('admin/dashboard', 'refresh');
+                if ($this->session->userdata('role_id') == 1) {
+                    redirect('admin/dashboard', 'refresh');
+                } else {
+                    redirect('tenant/dashboard', 'refresh');
+                }
             } else {
                 $this->session->set_flashdata('error', 'Invalid username or password.');
                 redirect('auth', 'refresh');

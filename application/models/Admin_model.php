@@ -71,4 +71,17 @@ class Admin_model extends CI_Model
     {
         return $this->db->get('sidebar_menus');
     }
+
+    public function get_data_roles()
+    {
+        return $this->db->get('roles');
+    }
+
+    public function get_active_role_by_sidebar($id_sidebar)
+    {
+        $this->db->select('role_id');
+        $this->db->from('role_sidebar_access');
+        $this->db->where('sidebar_id', $id_sidebar);
+        return $this->db->get();
+    }
 }

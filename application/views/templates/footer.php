@@ -15,6 +15,9 @@
 <script src="<?= base_url('assets/'); ?>js/tenants.js"></script>
 <script src="<?= base_url('assets/'); ?>js/users.js"></script>
 <script src="<?= base_url('assets/'); ?>js/menus.js"></script>
+<script src="<?= base_url('assets/'); ?>js/roles.js"></script>
+
+<script src="<?= base_url('assets/'); ?>js/menu-list.js"></script>
 
 <script src="<?= base_url('assets/'); ?>js/apps.js"></script>
 <!-- Global site tag (gtag.js) - Google Analytics -->

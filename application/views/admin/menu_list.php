@@ -181,54 +181,92 @@
                 <form action="<?php echo base_url('admin/updateMenus') ?>" method="post" id="form-edit-users">
                     <div class="modal-body">
                         <div class="row">
-                            <input type="hidden" name="id_user" id="edit-id_user">
+                            <input type="hidden" name="id_sidebar" id="edit-id_sidebar">
 
                             <div class="col-md-12">
                                 <div class="form-row mb-4">
-                                    <label for="">Username</label>
-                                    <input type="text" name="username" class="form-control" id="edit-username">
+                                    <label for="">Title Menu</label>
+                                    <input type="text" name="title" id="edit-title" class="form-control">
                                 </div>
                             </div>
-
                             <div class="col-md-12">
                                 <div class="form-row mb-4">
-                                    <label for="">Email</label>
-                                    <input type="email" name="email" class="form-control" id="edit-email">
+                                    <label for="">URL Menu</label>
+                                    <input type="text" name="url" id="edit-url" class="form-control">
                                 </div>
                             </div>
-
                             <div class="col-md-12">
                                 <div class="form-row mb-4">
-                                    <label for="">Role</label>
-                                    <select name="role_id" class="form-control" id="edit-role">
+                                    <label for="">Parent Menu</label>
+                                    <select name="parent_id" id="edit-parent_id" class="form-control">
                                         <option value="">-- Pilih Role --</option>
+                                        <?php foreach ($menus as $menu): ?>
+                                            <option value="<?= $menu['id_sidebar'] ?>"><?= $menu['title'] ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-row mb-4">
+                                    <label for="">Icon</label>
+                                    <input type="text" name="icon" id="edit-icon" class="form-control">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-row mb-4">
+                                    <label for="">Is Heading</label>
+                                    <select name="is_heading" id="edit-is_heading" class="form-control">
+                                        <option value="0">No</option>
+                                        <option value="1">Yes</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-row mb-4">
+                                    <label for="">Order Menu</label>
+                                    <input type="number" name="order_no" id="edit-order_no" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="accessMenusModal" tabindex="-1" role="dialog" aria-labelledby="menusModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Form Access Menu</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">X</span></button>
+                </div>
+                <form action="<?php echo base_url('admin/updateAccessRole') ?>" method="post" id="form-access-menu">
+                    <div class="modal-body">
+                        <div class="row">
+                            <input type="hidden" name="id_sidebar" id="access_id_sidebar">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="font-weight-bold">Hak Akses Role :</label>
+                                    <div class="row pt-2">
                                         <?php foreach ($roles as $role): ?>
-                                            <option value="<?= $role['id_role'] ?>"><?= $role['role_name'] ?></option>
+                                            <div class="col-md-4 mb-2">
+                                                <div class="custom-control custom-checkbox">
+                                                    <input type="checkbox"
+                                                        name="role_id[]"
+                                                        value="<?= $role['id_role'] ?>"
+                                                        class="custom-control-input role-checkbox"
+                                                        id="role_<?= $role['id_role'] ?>">
+                                                    <label class="custom-control-label" for="role_<?= $role['id_role'] ?>">
+                                                        <?= $role['role_name'] ?>
+                                                    </label>
+                                                </div>
+                                            </div>
                                         <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="col-md-12">
-                                <div class="form-row mb-4">
-                                    <label for="">Tenant</label>
-                                    <select name="tenant_id" class="form-control" id="edit-tenant">
-                                        <option value="">-- Pilih Tenant --</option>
-                                        <?php foreach ($tenants as $tenant): ?>
-                                            <option value="<?= $tenant['id_tenant'] ?>"><?= $tenant['name_tenant'] ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="col-md-12">
-                                <div class="form-row mb-4">
-                                    <label for="">Status</label>
-                                    <select name="status" class="form-control" id="edit-status">
-                                        <option value="">-- Pilih Status --</option>
-                                        <option value="active">Active</option>
-                                        <option value="disabled">Inactive</option>
-                                    </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -244,6 +282,7 @@
 </main> <!-- main -->
 
 <script>
-    const MENUS = '<?= base_url('admin/getMenusById') ?>';
-    const URL_DELETE_MENU = '<?= base_url('admin/deleteMenus') ?>';
+    const URL_MENUS = '<?= base_url('admin/getMenusById') ?>';
+    const URL_DELETE_MENUS = '<?= base_url('admin/deleteMenus') ?>';
+    const URL_GET_ROLES = '<?= base_url('admin/getRolesByAccess') ?>';
 </script>

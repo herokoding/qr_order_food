@@ -311,6 +311,7 @@ class Admin extends CI_Controller
             'title' => 'Menu List',
             'sidebar_menus' => $this->admin->getSidebarMenu($this->role_id),
             'menus' => $this->db->get('sidebar_menus')->result_array(),
+            'roles' => $this->db->get('roles')->result_array(),
         );
 
         $this->load->view('templates/header-admin', $data);
@@ -330,13 +331,33 @@ class Admin extends CI_Controller
         ]);
     }
 
+    public function getMenusById()
+    {
+        $id_menu = $this->input->post('id_sidebar');
+        $menu = $this->db->get_where('sidebar_menus', ['id_sidebar' => $id_menu])->row_array();
+
+        if ($menu) {
+            echo json_encode([
+                'status' => true,
+                'data' => $menu
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Menu not found.'
+            ]);
+        }
+    }
+
     public function storeMenus()
     {
+        $parent_id = $this->input->post('parent_id');
+
         $data = array(
             'title' => $this->input->post('title'),
             'icon' => $this->input->post('icon'),
             'url' => $this->input->post('url'),
-            'parent_id' => $this->input->post('parent_id'),
+            'parent_id' => (!empty($parent_id)) ? $parent_id : NULL,
             'order_no' => $this->input->post('order_no'),
             'is_heading' => $this->input->post('is_heading'),
         );
@@ -355,6 +376,215 @@ class Admin extends CI_Controller
             ]);
         }
 
+        redirect('admin/menus', 'refresh');
+    }
+
+    public function updateMenus()
+    {
+        $id_menu = $this->input->post('id_sidebar');
+        $parent_id = $this->input->post('parent_id');
+
+        $data = array(
+            'title' => $this->input->post('title'),
+            'icon' => $this->input->post('icon'),
+            'url' => $this->input->post('url'),
+            'parent_id' => (!empty($parent_id)) ? $parent_id : NULL,
+            'order_no' => $this->input->post('order_no'),
+            'is_heading' => $this->input->post('is_heading'),
+        );
+
+        $this->db->where('id_sidebar', $id_menu);
+        $updated = $this->db->update('sidebar_menus', $data);
+
+        if ($updated) {
+            echo json_encode([
+                'status' => true,
+                'message' => 'Menu data has been updated successfully.'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to update menu data.'
+            ]);
+        }
+
+        redirect('admin/menus', 'refresh');
+    }
+
+    public function deleteMenus()
+    {
+        $id_menu = $this->input->post('id_sidebar');
+        $this->db->where('id_sidebar', $id_menu);
+        $deleted = $this->db->delete('sidebar_menus');
+
+        if ($deleted) {
+            echo json_encode([
+                'status' => true,
+                'message' => 'Menu data has been deleted successfully.'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to delete menu data.'
+            ]);
+        }
+
+        redirect('admin/menus', 'refresh');
+    }
+
+    public function roles()
+    {
+        $data = array(
+            'title' => 'Role List',
+            'sidebar_menus' => $this->admin->getSidebarMenu($this->role_id),
+            // 'roles' => $this->db->get('roles')->result_array(),
+        );
+
+        $this->load->view('templates/header-admin', $data);
+        $this->load->view('templates/navbar', $data);
+        $this->load->view('templates/sidebar', $data);
+        $this->load->view('admin/role_list', $data);
+        $this->load->view('templates/footer');
+    }
+
+    public function getRoles()
+    {
+        $roles = $this->admin->get_data_roles()->result_array();
+
+        echo json_encode([
+            'status' => true,
+            'data' => $roles
+        ]);
+    }
+
+    public function getRolesById()
+    {
+        $id_role = $this->input->post('id_role');
+        $role = $this->db->get_where('roles', ['id_role' => $id_role])->row_array();
+
+        echo json_encode([
+            'status' => true,
+            'data' => $role
+        ]);
+    }
+
+    public function storeRoles()
+    {
+        $data = array(
+            'role_name' => $this->input->post('role_name'),
+        );
+
+        $inserted = $this->db->insert('roles', $data);
+
+        if ($inserted) {
+            echo json_encode([
+                'status' => true,
+                'message' => 'Role data has been inserted successfully.'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to insert role data.'
+            ]);
+        }
+
+        redirect('admin/roles', 'refresh');
+    }
+
+    public function updateRoles()
+    {
+        $id_role = $this->input->post('id_role');
+        $data = array(
+            'role_name' => $this->input->post('role_name'),
+        );
+
+        $this->db->where('id_role', $id_role);
+        $updated = $this->db->update('roles', $data);
+
+        if ($updated) {
+            echo json_encode([
+                'status' => true,
+                'message' => 'Role data has been updated successfully.'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to update role data.'
+            ]);
+        }
+
+        redirect('admin/roles', 'refresh');
+    }
+
+    public function deleteRoles()
+    {
+        $id_role = $this->input->post('id_role');
+        $this->db->where('id_role', $id_role);
+        $deleted = $this->db->delete('roles');
+
+        if ($deleted) {
+            echo json_encode([
+                'status' => true,
+                'message' => 'Role data has been deleted successfully.'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to delete role data.'
+            ]);
+        }
+
+        redirect('admin/roles', 'refresh');
+    }
+
+    public function getRolesByAccess()
+    {
+        // Tangkap id_sidebar yang dikirim dari data AJAX
+        $id_sidebar = $this->input->get('id_sidebar');
+
+        // Ambil semua role yang punya akses (berupa array of arrays)
+        $active_roles = $this->admin->get_active_role_by_sidebar($id_sidebar)->result_array();
+
+        // Ubah format [ ['role_id' => 1], ['role_id' => 2] ] menjadi [1, 2]
+        $active_role_ids = array_column($active_roles, 'role_id');
+
+        echo json_encode([
+            'status' => true,
+            'active_role_ids' => $active_role_ids // Kirimkan berupa array ID
+        ]);
+    }
+
+    public function saveAccessRole()
+    {
+        $id_sidebar = $this->input->post('id_sidebar');
+        $id_roles = $this->input->post('role_id'); // Sekarang ini menangkap array, misal: [1, 3, 5]
+
+        // 1. Hapus dulu semua baris akses lama untuk menu (sidebar_id) ini
+        $this->db->delete('role_sidebar_access', ['sidebar_id' => $id_sidebar]);
+
+        // 2. Jika ada checkbox yang dicentang, lakukan insert batch
+        if (!empty($id_roles) && is_array($id_roles)) {
+            $insert_data = [];
+
+            foreach ($id_roles as $role_id) {
+                $insert_data[] = [
+                    'sidebar_id' => $id_sidebar,
+                    'role_id'    => $role_id
+                ];
+            }
+
+            // Lakukan insert sekaligus banyak data
+            $this->db->insert_batch('role_sidebar_access', $insert_data);
+        }
+
+        // 3. Response Handling (PENTING: Baca catatan di bawah)
+        // Jika Anda menggunakan AJAX untuk submit form ini:
+        echo json_encode([
+            'status' => true,
+            'message' => 'Access role has been saved successfully.'
+        ]);
+
+        // Jika Anda menggunakan Submit Form biasa (tanpa AJAX), aktifkan baris di bawah ini dan hapus echo json_encode:
         redirect('admin/menus', 'refresh');
     }
 }

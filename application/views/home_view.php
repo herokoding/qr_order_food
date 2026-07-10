@@ -86,6 +86,50 @@
             <div id="submit-error" class="text-center mt-3 d-none text-danger font-weight-bold"></div>
         </div>
 
+        <!-- STEP TAMBAHAN: SIMULASI PEMBAYARAN QRIS -->
+        <div class="step d-none" id="step-qris-payment">
+            <div class="py-4">
+                <div class="text-center mb-3">
+                    <h4 class="canva-text font-weight-bold text-dark mb-1" style="font-size: 20px;">Pembayaran QRIS</h4>
+                    <p class="text-muted small">Silakan pindai QRIS di bawah ini menggunakan E-Wallet atau M-Banking Anda.</p>
+                </div>
+
+                <!-- Box Gambar QRIS Palsu/Statis -->
+                <div class="text-center my-4">
+                    <div class="p-3 bg-white border rounded shadow-sm d-inline-block" style="background: #fff;">
+                        <!-- Menggunakan API QR gratis untuk generate QR Code Dinamis sesuai simulasi -->
+                        <img id="qris-image-mock" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=DINEINQR-SIMULATION" alt="QRIS Kantin" class="img-fluid" style="width: 180px; height: 180px;">
+                        <div class="mt-2 font-weight-bold text-uppercase text-center text-danger" style="font-size: 11px; letter-spacing: 1px;">
+                            🇮🇩 QRIS KANTIN DIGITAL
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Tagihan Rinci -->
+                <div class="bg-light p-3 rounded mb-4 mx-2 border">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small font-weight-bold">TOTAL TAGIHAN</span>
+                        <span class="h4 font-weight-bold text-dark mb-0" id="qris-total-text">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mx-2 small shadow-sm">
+                    <strong>Info Simulasi:</strong> Klik tombol di bawah jika Anda mengasumsikan pembayaran pada aplikasi e-wallet sudah sukses/berhasil.
+                </div>
+
+                <!-- Tombol Konfirmasi Pembayaran -->
+                <div class="px-2 mt-4">
+                    <button type="button" id="btn-confirm-paid" onclick="submitOrderKeDatabase()" class="btn btn-emerald btn-block py-2 font-weight-bold text-white shadow" style="background: rgb(5, 150, 105); border: none; border-radius: 8px; font-size: 16px;">
+                        <span id="qris-loading-spinner" class="spinner-border spinner-border-sm d-none mr-2"></span>
+                        Saya Sudah Bayar
+                    </button>
+                    <button type="button" onclick="kembaliKeDetailCustomer()" class="btn btn-link btn-block text-muted small mt-2">
+                        Batal / Ubah Pesanan
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div class="step" id="step-success">
             <div class="text-center py-5">
                 <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;background:#d1fae5;border-radius:50%">
@@ -109,12 +153,9 @@
         function renderTenants() {
             const el = document.getElementById('tenant-accordion');
             el.innerHTML = tenants.map((t, ti) => {
-                // SINKRONISASI: Mengubah t.menu menjadi t.menus sesuai array JSON dari Home.php
                 const menuHtml = t.menus.map((m, mi) => {
-                    // Validasi preview foto makanan bawaan
                     const imageSrc = m.menu_pict ? `<?php echo base_url('assets/uploads/menus/'); ?>${m.menu_pict}` : 'https://placehold.co/80x80?text=Food';
 
-                    // Olah string menu_options ("Pedas, Sedang") menjadi dropdown HTML select
                     let optionsHtml = '';
                     if (m.menu_options && m.menu_options.trim() !== '') {
                         const optArray = m.menu_options.split(',');
@@ -127,7 +168,6 @@
                         `;
                     }
 
-                    // SINKRONISASI: Mengubah m.name menjadi m.menu_name sesuai JSON Home.php
                     return `
                     <div class="menu-item-row d-flex align-items-center justify-content-between p-2 border-bottom bg-white">
                         <div class="d-flex align-items-center" style="gap:12px">
@@ -221,12 +261,10 @@
                 const t = tenants.find(x => x.id == tid);
                 html += `<div class="font-weight-bold mt-2 mb-1 text-dark" style="font-size:15px;">🏪 ${t.name}</div>`;
                 Object.entries(items).forEach(([mi, itemData]) => {
-                    // SINKRONISASI: Mengubah t.menu menjadi t.menus
                     const m = t.menus[mi];
                     const sub = m.price * itemData.qty;
                     total += sub;
                     const optionLabel = itemData.option ? ` <span class="text-muted small">(${itemData.option})</span>` : '';
-                    // SINKRONISASI: Mengubah m.name menjadi m.menu_name
                     html += `<div class="d-flex justify-content-between text-secondary pl-2" style="font-size:14px"><span>${m.menu_name}${optionLabel} x${itemData.qty}</span><span>Rp ${sub.toLocaleString('id-ID')}</span></div>`;
                 });
             });
@@ -245,11 +283,11 @@
         function updateProgress() {
             for (let i = 1; i <= 3; i++) {
                 const dot = document.getElementById('dot-' + i);
-                dot.className = 'progress-dot ' + (i <= currentStep ? 'active' : 'inactive');
+                if (dot) dot.className = 'progress-dot ' + (i <= currentStep ? 'active' : 'inactive');
             }
             for (let i = 1; i <= 2; i++) {
                 const line = document.getElementById('line-' + i);
-                line.className = 'prog-line ' + (i < currentStep ? 'active' : 'inactive');
+                if (line) line.className = 'prog-line ' + (i < currentStep ? 'active' : 'inactive');
             }
         }
 
@@ -261,9 +299,48 @@
             goTo(2);
         });
 
-        async function submitOrder() {
-            document.getElementById('submit-loading').classList.remove('d-none');
-            document.getElementById('submit-error').classList.add('d-none');
+        // MODIFIKASI: Mengalihkan alur langsung ke Layar Simulasi QRIS terlebih dahulu
+        function submitOrder() {
+            let total = 0;
+            let hasItems = false;
+
+            Object.entries(cart).forEach(([tid, items]) => {
+                Object.entries(items).forEach(([mi, itemData]) => {
+                    const t = tenants.find(x => x.id == tid);
+                    const m = t.menus[mi];
+                    total += (m.price * itemData.qty);
+                    hasItems = true;
+                });
+            });
+
+            if (!hasItems) {
+                alert('Keranjang belanja Anda kosong.');
+                return;
+            }
+
+            // Suntik nilai nominal belanja ke visual QRIS pembeli
+            document.getElementById('qris-total-text').textContent = 'Rp ' + total.toLocaleString('id-ID');
+            document.getElementById('qris-image-mock').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=KANTIN-TOTAL-${total}`;
+
+            // Pindah visual ke step QRIS secara mulus
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            const qrisStep = document.getElementById('step-qris-payment');
+            qrisStep.classList.remove('d-none');
+            qrisStep.classList.add('active');
+        }
+
+        // TAMBAHAN BARU: Kembali ke Step 3 dari layar QRIS
+        function kembaliKeDetailCustomer() {
+            const qrisStep = document.getElementById('step-qris-payment');
+            qrisStep.classList.remove('active');
+            qrisStep.classList.add('d-none');
+            goTo(3);
+        }
+
+        // TAMBAHAN BARU: Eksekusi pengiriman data final ke database dengan status lunas/paid
+        async function submitOrderKeDatabase() {
+            document.getElementById('qris-loading-spinner').classList.remove('d-none');
+            document.getElementById('btn-confirm-paid').disabled = true;
 
             let allItems = [];
             let tenantNames = [];
@@ -272,12 +349,11 @@
                 const t = tenants.find(x => x.id == tid);
                 tenantNames.push(t.name);
                 Object.entries(items).forEach(([mi, itemData]) => {
-                    // SINKRONISASI: Mengubah t.menu menjadi t.menus
                     const m = t.menus[mi];
                     allItems.push({
                         tenant_id: tid,
                         menu_id: m.id_menu,
-                        name: m.menu_name, // SINKRONISASI: Mengubah m.name menjadi m.menu_name
+                        name: m.menu_name,
                         qty: itemData.qty,
                         price: m.price,
                         remark: itemData.option
@@ -288,6 +364,7 @@
             const total = allItems.reduce((s, it) => s + (it.price * it.qty), 0);
 
             try {
+                // Diarahkan menuju endpoint controller simpan yang sudah teruji aman
                 const response = await fetch('<?php echo base_url("ordered/store"); ?>', {
                     method: 'POST',
                     headers: {
@@ -305,18 +382,30 @@
                 });
 
                 const result = await response.json();
-                document.getElementById('submit-loading').classList.add('d-none');
+
+                document.getElementById('qris-loading-spinner').classList.add('d-none');
+                document.getElementById('btn-confirm-paid').disabled = false;
 
                 if (result.status === 'success') {
+                    // Hilangkan container QRIS
+                    const qrisStep = document.getElementById('step-qris-payment');
+                    qrisStep.classList.remove('active');
+                    qrisStep.classList.add('d-none');
+
+                    // Alihkan ke halaman sukses penerbitan nomor antrian
                     goTo(4);
+
+                    // Bersihkan state belanja lokal
+                    cart = {};
+                    updateBadges();
                 } else {
-                    throw new Error('Gagal menyimpan di database');
+                    throw new Error(result.message || 'Gagal menyimpan di database');
                 }
 
             } catch (error) {
-                document.getElementById('submit-loading').classList.add('d-none');
-                document.getElementById('submit-error').textContent = 'Gagal mengirim pesanan. Coba lagi.';
-                document.getElementById('submit-error').classList.remove('d-none');
+                document.getElementById('qris-loading-spinner').classList.add('d-none');
+                document.getElementById('btn-confirm-paid').disabled = false;
+                alert('Gagal memproses transaksi: ' + error.message);
             }
         }
 

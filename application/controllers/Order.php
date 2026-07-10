@@ -207,6 +207,100 @@ class Order extends CI_Controller
             ]));
         }
     }
+
+    public function ordersHistory()
+    {
+        $start_date = $this->input->get('start_date') ? $this->input->get('start_date') : date('Y-m-d');
+        $end_date   = $this->input->get('end_date') ? $this->input->get('end_date') : date('Y-m-d');
+
+        $history_data = $this->order->get_order_history($this->tenant_id, $start_date, $end_date);
+
+        $total_omset = 0;
+        $total_sukses = 0;
+        $total_cancel = 0;
+
+        foreach ($history_data as $key => $value) {
+            $history_data[$key]['items'] = $this->order->get_order_items($value['id_sub_order']);
+
+            // Hitung total ringkasan untuk widget atas
+            if ($value['order_status'] == 'done') {
+                $total_omset += $value['total_price']; // Menghitung total pendapatan bersih
+                $total_sukses++;
+            } else {
+                $total_cancel++;
+            }
+        }
+
+        $data = [
+            'title'         => 'Riwayat & Laporan Pesanan',
+            'history'       => $history_data,
+            'total_omset'   => $total_omset,
+            'count_sukses'  => $total_sukses,
+            'count_cancel'  => $total_cancel,
+            'start_date'    => $start_date,
+            'end_date'      => $end_date,
+            'sidebar_menus' => $this->admin->getSidebarMenu($this->role_id),
+        ];
+
+        $this->load->view('templates/header-admin', $data);
+        $this->load->view('templates/navbar', $data);
+        $this->load->view('templates/sidebar', $data);
+        $this->load->view('tenant/history_view', $data); // Berkas View baru
+        $this->load->view('templates/footer');
+    }
+
+    public function print_receipt($id_sub_order)
+    {
+        // Taruh proteksi session kasir
+        if (!$this->tenant_id) {
+            die('Akses ditolak.');
+        }
+
+        // Ambil data utama pesanan
+        $this->db->select('ot.*, om.queue_num, om.order_name, om.order_phone, om.order_type, om.order_notes, t.name AS tenant_name');
+        $this->db->from('orders_tenant ot');
+        $this->db->join('orders_master om', 'ot.order_master_id = om.id_order_master');
+        $this->db->join('tenants t', 'ot.tenant_id = t.id_tenant');
+        $this->db->where('ot.id_sub_order', $id_sub_order);
+        $this->db->where('ot.tenant_id', $this->tenant_id);
+        $order = $this->db->get()->row_array();
+
+        if (!$order) {
+            die('Data pesanan tidak ditemukan.');
+        }
+
+        // Ambil detail makanan yang dibeli
+        $order['items'] = $this->order->get_order_items($id_sub_order);
+
+        $data['order'] = $order;
+        // Load view khusus struk cetak thermal tanpa template header/sidebar admin
+        $this->load->view('tenant/receipt_print_view', $data);
+    }
+
+    public function update_status_ajax($id_sub_order, $status)
+    {
+        $this->output->set_content_type('application/json');
+
+        $status_map = [
+            'on_process' => 'on process',
+            'done'       => 'done',
+            'canceled'   => 'canceled'
+        ];
+
+        if (!array_key_exists($status, $status_map)) {
+            echo json_encode(['status' => false, 'message' => 'Status tidak valid']);
+            return;
+        }
+
+        $real_status = $status_map[$status];
+        $update = $this->order->update_status($id_sub_order, $this->tenant_id, $real_status);
+
+        if ($update) {
+            echo json_encode(['status' => true, 'message' => 'Status berhasil diupdate']);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Gagal update database']);
+        }
+    }
 }
 
 /* End of file Order.php */

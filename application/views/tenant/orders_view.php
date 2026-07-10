@@ -51,6 +51,8 @@
     </div>
 </main>
 
+<iframe id="receipt-print-frame" style="display: none; width: 0; height: 0; border: none;"></iframe>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const TENANT_ID = "<?= $this->session->userdata('tenant_id'); ?>";
@@ -146,6 +148,9 @@
                         <button type="button" class="btn btn-warning btn-block font-weight-bold text-dark mb-1" onclick="suaraPanggilAntrian('${order.queue_num}', '${order.order_name}')">
                             <i class="fe fe-volume-2"></i> Panggil Suara
                         </button>
+                        <button type="button" class="btn btn-success btn-block font-weight-bold mb-1" onclick="prosesCetakDanArsip('${order.id_sub_order}')" style="background:#059669; border-color:#059669;">
+            <i class="fe fe-printer"></i> Serahkan &amp; Cetak
+        </button>
                         <a href="${STATUS_URL}${order.id_sub_order}/canceled" class="btn btn-link btn-sm btn-block text-muted" onclick="return confirm('Arsipkan kartu pesanan ini dari layar?')">
                             Arsipkan dari Layar
                         </a>
@@ -271,5 +276,37 @@
                 window.speechSynthesis.speak(ucapan);
             }, 1200);
         }).catch(err => console.log("Gagal memutar panggilan suara:", err));
+    }
+
+    // FUNGSI GABUNGAN: LOAD STRUK KE IFRAME + AJAX UPDATE STATUS KE DB
+    function prosesCetakDanArsip(idSubOrder) {
+        const URL_CETAK = "<?= base_url('tenant/orders/print_receipt/'); ?>" + idSubOrder;
+        const URL_STATUS_AJAX = "<?= base_url('tenant/orders/update_status_ajax/'); ?>" + idSubOrder + "/canceled";
+
+        // 1. Suntikkan URL Nota ke Iframe Tersembunyi (Printer Thermal Otomatis Berbunyi/Mencetak)
+        const printFrame = document.getElementById('receipt-print-frame');
+        if (printFrame) {
+            printFrame.src = URL_CETAK;
+        }
+
+        // 2. Tembak AJAX ke backend untuk mengubah status menjadi 'canceled' (Arsip) agar hilang dari monitor dapur
+        fetch(URL_STATUS_AJAX)
+            .then(res => res.json())
+            .then(result => {
+                if (result.status) {
+                    // Berhasil diarsip, panggil ulang data visual agar kartu langsung hilang lembut tanpa reload halaman
+                    console.log('Pesanan sukses diarsipkan dari monitor.');
+                    // Trigger fetch data murni harian
+                    if (typeof fetchOrdersData === 'function') {
+                        fetchOrdersData();
+                    } else {
+                        // Jaga-jaga jika fungsinya berada di scope private DOMContentLoaded, reload instan local state
+                        location.reload();
+                    }
+                } else {
+                    alert('Gagal mengarsipkan status pesanan: ' + result.message);
+                }
+            })
+            .catch(err => console.error('Gagal memproses arsip nota:', err));
     }
 </script>

@@ -43,6 +43,26 @@ class Order_model extends CI_Model
         $this->db->where('tenant_id', $tenant_id);
         return $this->db->update('orders_tenant', ['order_status' => $status]);
     }
+
+    public function get_order_history($tenant_id, $start_date = null, $end_date = null)
+    {
+        $this->db->select('ot.*, om.queue_num, om.order_name, om.order_phone, om.order_type, om.order_notes');
+        $this->db->from('orders_tenant ot');
+        $this->db->join('orders_master om', 'ot.order_master_id = om.id_order_master');
+        $this->db->where('ot.tenant_id', $tenant_id);
+
+        // Hanya menarik data transaksi yang sudah Done (Selesai) atau Canceled (Batal/Diarsipkan)
+        $this->db->where_in('ot.order_status', ['done', 'canceled']);
+
+        // Filter rentang tanggal pencarian (jika admin memilih tanggal)
+        if (!empty($start_date) && !empty($end_date)) {
+            $this->db->where('DATE(ot.created_at) >=', $start_date);
+            $this->db->where('DATE(ot.created_at) <=', $end_date);
+        }
+
+        $this->db->order_by('ot.created_at', 'DESC'); // Riwayat terbaru muncul paling atas
+        return $this->db->get()->result_array();
+    }
 }
 
 /* End of file Order_model.php */

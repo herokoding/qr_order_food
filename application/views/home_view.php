@@ -193,6 +193,25 @@
                         `;
                     }
 
+                    const isOutOfStock = parseInt(m.qty) <= 0; // Cek apakah stok habis
+
+                    let actionButtonsHtml = '';
+                    let opacityStyle = '';
+
+                    if (isOutOfStock) {
+                        // Jika stok habis, hilangkan tombol pilih (+/-) dan ganti badge teks merah
+                        actionButtonsHtml = `<span class="badge badge-danger p-2 font-weight-bold" style="font-size:11px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;">⚠️ STOK HABIS</span>`;
+                        // Buat tampilan baris menjadi sedikit buram tanda tidak aktif
+                        opacityStyle = `style="opacity: 0.65; background: #f9fafb;"`;
+                    } else {
+                        // Jika stok masih tersedia, tampilkan tombol selector bawaan lama Anda
+                        actionButtonsHtml = `
+                    <button type="button" class="btn btn-sm btn-light border px-2 py-0" style="font-size:16px; font-weight:bold;" onclick="changeQty('${t.id}',${mi},-1)">−</button>
+                    <span id="qty-${t.id}-${mi}" style="width:20px; text-align:center; font-weight:600">${(cart[t.id] && cart[t.id][mi]) ? cart[t.id][mi].qty : 0}</span>
+                    <button type="button" class="btn btn-sm btn-light border px-2 py-0" style="font-size:16px; font-weight:bold;" onclick="changeQty('${t.id}',${mi},1)">+</button>
+                `;
+                    }
+
                     return `
                     <div class="menu-item-row d-flex align-items-center justify-content-between p-2 border-bottom bg-white">
                         <div class="d-flex align-items-center" style="gap:12px">

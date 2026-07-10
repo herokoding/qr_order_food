@@ -186,6 +186,10 @@ class Order extends CI_Controller
                     // 'updated_at'      => $now_timestamp
                 ];
                 $this->db->insert('order_items', $data_item);
+
+                $this->db->set('qty', 'qty - ' . (int)$it['qty'], FALSE);
+                $this->db->where('id_menu', $it['menu_id']);
+                $this->db->update('menus');
             }
         }
 

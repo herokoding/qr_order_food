@@ -86,6 +86,8 @@
                 .catch(error => console.error('Gagal mengambil data pesanan:', error));
         }
 
+        window.fetchOrdersData = fetchOrdersData;
+
         // 2. FUNGSI RENDER KARTU PESANAN (3 KOLOM)
         function renderOrderCards(orders) {
             // Bersihkan isi container lama
@@ -280,33 +282,32 @@
 
     // FUNGSI GABUNGAN: LOAD STRUK KE IFRAME + AJAX UPDATE STATUS KE DB
     function prosesCetakDanArsip(idSubOrder) {
+        const URL_STATUS_AJAX = "<?= base_url('tenant/orders/update_status/'); ?>" + idSubOrder + "/completed?ajax=1";
         const URL_CETAK = "<?= base_url('tenant/orders/print_receipt/'); ?>" + idSubOrder;
-        const URL_STATUS_AJAX = "<?= base_url('tenant/orders/update_status_ajax/'); ?>" + idSubOrder + "/canceled";
 
-        // 1. Suntikkan URL Nota ke Iframe Tersembunyi (Printer Thermal Otomatis Berbunyi/Mencetak)
-        const printFrame = document.getElementById('receipt-print-frame');
-        if (printFrame) {
-            printFrame.src = URL_CETAK;
-        }
-
-        // 2. Tembak AJAX ke backend untuk mengubah status menjadi 'canceled' (Arsip) agar hilang dari monitor dapur
+        // 1. JALANKAN AJAX TERLEBIH DAHULU (Ubah status ke completed di database)
         fetch(URL_STATUS_AJAX)
             .then(res => res.json())
             .then(result => {
                 if (result.status) {
-                    // Berhasil diarsip, panggil ulang data visual agar kartu langsung hilang lembut tanpa reload halaman
-                    console.log('Pesanan sukses diarsipkan dari monitor.');
-                    // Trigger fetch data murni harian
-                    if (typeof fetchOrdersData === 'function') {
-                        fetchOrdersData();
-                    } else {
-                        // Jaga-jaga jika fungsinya berada di scope private DOMContentLoaded, reload instan local state
-                        location.reload();
+                    console.log('Pesanan sukses diperbarui menjadi completed.');
+
+                    // 2. LANGSUNG REFRESH TAMPILAN KARTU DAPUR SECARA REAL-TIME
+                    // Karena berada di dalam satu scope DOMContentLoaded, fungsi ini sekarang bisa dipanggil dengan sempurna!
+                    fetchOrdersData();
+
+                    // 3. BARU MUNCULKAN DIALOG PRINTER THERMAL
+                    // Dengan urutan ini, mau user klik "Print" atau "Cancel", halaman dapur TIDAK AKAN PERNAH STUCK LAGI!
+                    const printFrame = document.getElementById('receipt-print-frame');
+                    if (printFrame) {
+                        printFrame.src = URL_CETAK;
                     }
                 } else {
-                    alert('Gagal mengarsipkan status pesanan: ' + result.message);
+                    alert('Gagal memperbarui status: ' + result.message);
                 }
             })
-            .catch(err => console.error('Gagal memproses arsip nota:', err));
+            .catch(err => console.error('Terjadi gangguan jaringan saat memproses:', err));
     }
+
+    window.prosesCetakDanArsip = prosesCetakDanArsip;
 </script>

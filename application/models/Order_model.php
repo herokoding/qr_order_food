@@ -52,7 +52,7 @@ class Order_model extends CI_Model
         $this->db->where('ot.tenant_id', $tenant_id);
 
         // Hanya menarik data transaksi yang sudah Done (Selesai) atau Canceled (Batal/Diarsipkan)
-        $this->db->where_in('ot.order_status', ['done', 'canceled']);
+        $this->db->where_in('ot.order_status', ['done', 'completed', 'canceled']);
 
         // Filter rentang tanggal pencarian (jika admin memilih tanggal)
         if (!empty($start_date) && !empty($end_date)) {

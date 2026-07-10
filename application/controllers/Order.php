@@ -223,7 +223,7 @@ class Order extends CI_Controller
             $history_data[$key]['items'] = $this->order->get_order_items($value['id_sub_order']);
 
             // Hitung total ringkasan untuk widget atas
-            if ($value['order_status'] == 'done') {
+            if ($value['order_status'] == 'done' || $value['order_status'] == 'completed') {
                 $total_omset += $value['total_price']; // Menghitung total pendapatan bersih
                 $total_sukses++;
             } else {
@@ -251,13 +251,12 @@ class Order extends CI_Controller
 
     public function print_receipt($id_sub_order)
     {
-        // Taruh proteksi session kasir
         if (!$this->tenant_id) {
             die('Akses ditolak.');
         }
 
-        // Ambil data utama pesanan
-        $this->db->select('ot.*, om.queue_num, om.order_name, om.order_phone, om.order_type, om.order_notes, t.name AS tenant_name');
+        // Ambil data utama nota pesanan berelasi dengan nama warung/tenant
+        $this->db->select('ot.*, om.queue_num, om.order_name, om.order_phone, om.order_type, om.order_notes, t.name_tenant AS tenant_name');
         $this->db->from('orders_tenant ot');
         $this->db->join('orders_master om', 'ot.order_master_id = om.id_order_master');
         $this->db->join('tenants t', 'ot.tenant_id = t.id_tenant');
@@ -266,40 +265,47 @@ class Order extends CI_Controller
         $order = $this->db->get()->row_array();
 
         if (!$order) {
-            die('Data pesanan tidak ditemukan.');
+            die('Data struk tidak ditemukan.');
         }
 
-        // Ambil detail makanan yang dibeli
+        // Ambil detail list makanan belanjaan
         $order['items'] = $this->order->get_order_items($id_sub_order);
 
         $data['order'] = $order;
-        // Load view khusus struk cetak thermal tanpa template header/sidebar admin
+        // Render view struk tanpa template navbar/sidebar admin
         $this->load->view('tenant/receipt_print_view', $data);
     }
 
-    public function update_status_ajax($id_sub_order, $status)
+    public function update_status_ajax($id_sub_order, $status_uri)
     {
-        $this->output->set_content_type('application/json');
-
+        // Kamus Mapping Status (Sekarang sudah mendukung opsi 'completed')
         $status_map = [
             'on_process' => 'on process',
             'done'       => 'done',
+            'completed'  => 'completed', // Status Baru: Sukses Diserahkan
             'canceled'   => 'canceled'
         ];
 
-        if (!array_key_exists($status, $status_map)) {
-            echo json_encode(['status' => false, 'message' => 'Status tidak valid']);
+        if (!array_key_exists($status_uri, $status_map)) {
+            $this->session->set_flashdata('error', 'Status tidak dikenali.');
+            redirect('tenant/orders');
             return;
         }
 
-        $real_status = $status_map[$status];
+        $real_status = $status_map[$status_uri];
         $update = $this->order->update_status($id_sub_order, $this->tenant_id, $real_status);
 
-        if ($update) {
-            echo json_encode(['status' => true, 'message' => 'Status berhasil diupdate']);
-        } else {
-            echo json_encode(['status' => false, 'message' => 'Gagal update database']);
+        // KUNCI PENGAMAN: Jika ditembak via AJAX/Fetch, kembalikan JSON bersih (Bukan Redirect HTML!)
+        if ($this->input->is_ajax_request() || $this->input->get('ajax') == 1) {
+            $this->output->set_content_type('application/json')->set_output(json_encode([
+                'status' => $update ? true : false,
+                'message' => $update ? 'Status berhasil diperbarui' : 'Gagal update ke database'
+            ]));
+            return;
         }
+
+        // Jika diakses lewat link biasa, jalankan redirect standard bawaan lama
+        redirect('tenant/orders');
     }
 }
 

@@ -110,7 +110,7 @@
                                         </td>
                                         <td class="text-right font-weight-bold text-dark">Rp <?= number_format($row['total_price'], 0, ',', '.'); ?></td>
                                         <td class="text-center pr-4">
-                                            <?php if ($row['order_status'] == 'done'): ?>
+                                            <?php if ($row['order_status'] == 'done' || $row['order_status'] == 'completed'): ?>
                                                 <span class="badge badge-success px-2 py-1 font-weight-bold text-uppercase" style="background:#d1fae5; color:#065f46;">Sukses</span>
                                             <?php else: ?>
                                                 <span class="badge badge-danger px-2 py-1 font-weight-bold text-uppercase" style="background:#fee2e2; color:#991b1b;">Batal</span>

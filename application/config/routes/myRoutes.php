@@ -45,7 +45,7 @@ $route['tenant/orders/get_orders_ajax'] = 'order/get_orders_ajax';
 $route['tenant/orders/update_status/(:any)/(:any)'] = 'order/update_status/$1/$2';
 $route['tenant/orders/history'] = 'order/ordersHistory';
 $route['tenant/orders/print_receipt/(:any)'] = 'order/print_receipt/$1';
-$route['tenant/orders/update_status_ajax/(:any)/(:any)'] = 'order/update_status_ajax/$1/$2';
+$route['tenant/orders/update_status/(:any)/(:any)'] = 'order/update_status_ajax/$1/$2';
 
 // SSE Routing
 $route['tenant/orders_stream'] = 'orders_polling/index';

@@ -86,7 +86,7 @@
             <div id="submit-error" class="text-center mt-3 d-none text-danger font-weight-bold"></div>
         </div>
 
-        <!-- STEP TAMBAHAN: SIMULASI PEMBAYARAN QRIS -->
+        <!-- LAYAR SIMULASI PEMBAYARAN QRIS -->
         <div class="step d-none" id="step-qris-payment">
             <div class="py-4">
                 <div class="text-center mb-3">
@@ -94,18 +94,15 @@
                     <p class="text-muted small">Silakan pindai QRIS di bawah ini menggunakan E-Wallet atau M-Banking Anda.</p>
                 </div>
 
-                <!-- Box Gambar QRIS Palsu/Statis -->
                 <div class="text-center my-4">
                     <div class="p-3 bg-white border rounded shadow-sm d-inline-block" style="background: #fff;">
-                        <!-- Menggunakan API QR gratis untuk generate QR Code Dinamis sesuai simulasi -->
-                        <img id="qris-image-mock" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=DINEINQR-SIMULATION" alt="QRIS Kantin" class="img-fluid" style="width: 180px; height: 180px;">
+                        <img id="qris-image-mock" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=DINEINQR" alt="QRIS Kantin" class="img-fluid" style="width: 180px; height: 180px;">
                         <div class="mt-2 font-weight-bold text-uppercase text-center text-danger" style="font-size: 11px; letter-spacing: 1px;">
                             🇮🇩 QRIS KANTIN DIGITAL
                         </div>
                     </div>
                 </div>
 
-                <!-- Total Tagihan Rinci -->
                 <div class="bg-light p-3 rounded mb-4 mx-2 border">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="text-muted small font-weight-bold">TOTAL TAGIHAN</span>
@@ -114,10 +111,9 @@
                 </div>
 
                 <div class="alert alert-info mx-2 small shadow-sm">
-                    <strong>Info Simulasi:</strong> Klik tombol di bawah jika Anda mengasumsikan pembayaran pada aplikasi e-wallet sudah sukses/berhasil.
+                    <strong>Info Simulasi:</strong> Klik tombol di bawah jika Anda mengasumsikan pembayaran pada e-wallet sudah sukses dilakukan.
                 </div>
 
-                <!-- Tombol Konfirmasi Pembayaran -->
                 <div class="px-2 mt-4">
                     <button type="button" id="btn-confirm-paid" onclick="submitOrderKeDatabase()" class="btn btn-emerald btn-block py-2 font-weight-bold text-white shadow" style="background: rgb(5, 150, 105); border: none; border-radius: 8px; font-size: 16px;">
                         <span id="qris-loading-spinner" class="spinner-border spinner-border-sm d-none mr-2"></span>
@@ -130,12 +126,41 @@
             </div>
         </div>
 
+        <!-- TAMBAHAN BARU: LAYAR INFO NOMOR ANTRIAN LANGSUNG SETELAH DIKLIK BAYAR -->
+        <div class="step d-none" id="step-show-queue">
+            <div class="text-center py-4">
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;background:#e0f2fe;border-radius:50%">
+                    <i data-lucide="receipt" style="width:32px;height:32px;color:#0284c7"></i>
+                </div>
+                <h4 class="canva-text font-weight-bold text-dark mb-1" style="font-size: 20px;">Pembayaran Terverifikasi!</h4>
+                <p class="text-muted small px-3">Pesanan Anda telah berhasil tersimpan di database. Berikut nomor antrian Anda:</p>
+
+                <div class="my-4 p-3 border rounded d-inline-block bg-white shadow-sm" style="min-width: 160px; border-top: 4px solid #007bff !important;">
+                    <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size:11px; letter-spacing: 1px;">Nomor Antrian</small>
+                    <h1 class="font-weight-bold text-primary mb-0" id="qris-queue-num" style="font-size:42px;">A-000</h1>
+                </div>
+
+                <div class="px-3 mt-4">
+                    <!-- Button Baru untuk Menyelesaikan dan Pindah Ke Halaman Akhir -->
+                    <button type="button" onclick="selesaikanPesanan()" class="canva-button btn btn-emerald btn-block py-2 font-weight-bold text-white shadow" style="background: rgb(5, 150, 105); border: none; border-radius: 8px; font-size: 16px;">
+                        Selesaikan Pesanan &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div class="step" id="step-success">
             <div class="text-center py-5">
                 <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;background:#d1fae5;border-radius:50%">
                     <i data-lucide="check" style="width:32px;height:32px;color:#059669"></i>
                 </div>
                 <h2 class="canva-text font-weight-bold mb-2" style="color: rgb(5, 150, 105); font-size: 24px;">Pesanan Terkirim!</h2>
+
+                <div class="my-3 p-2 border rounded d-inline-block bg-white shadow-sm">
+                    <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size:11px;">Nomor Antrian Anda</small>
+                    <h1 class="font-weight-bold text-dark mb-0" id="display-queue-num" style="font-size:36px;">A-000</h1>
+                </div>
+
                 <p class="canva-text text-muted mb-4" style="font-size: 16px;">Nomor antrian Anda telah diterbitkan. Silakan pantau layar monitor kantin atau tunggu panggilan dari tenant.</p>
                 <button type="button" onclick="resetOrder()" class="canva-button btn btn-emerald px-4 py-2" style="background: rgb(5, 150, 105); color: rgb(255, 255, 255); font-weight: 600;">Pesan Lagi</button>
             </div>
@@ -299,7 +324,6 @@
             goTo(2);
         });
 
-        // MODIFIKASI: Mengalihkan alur langsung ke Layar Simulasi QRIS terlebih dahulu
         function submitOrder() {
             let total = 0;
             let hasItems = false;
@@ -318,18 +342,15 @@
                 return;
             }
 
-            // Suntik nilai nominal belanja ke visual QRIS pembeli
             document.getElementById('qris-total-text').textContent = 'Rp ' + total.toLocaleString('id-ID');
             document.getElementById('qris-image-mock').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=KANTIN-TOTAL-${total}`;
 
-            // Pindah visual ke step QRIS secara mulus
             document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
             const qrisStep = document.getElementById('step-qris-payment');
             qrisStep.classList.remove('d-none');
             qrisStep.classList.add('active');
         }
 
-        // TAMBAHAN BARU: Kembali ke Step 3 dari layar QRIS
         function kembaliKeDetailCustomer() {
             const qrisStep = document.getElementById('step-qris-payment');
             qrisStep.classList.remove('active');
@@ -337,7 +358,7 @@
             goTo(3);
         }
 
-        // TAMBAHAN BARU: Eksekusi pengiriman data final ke database dengan status lunas/paid
+        // MODIFIKASI: Mengubah alur perpindahan halaman setelah sukses fetch DB
         async function submitOrderKeDatabase() {
             document.getElementById('qris-loading-spinner').classList.remove('d-none');
             document.getElementById('btn-confirm-paid').disabled = true;
@@ -364,7 +385,6 @@
             const total = allItems.reduce((s, it) => s + (it.price * it.qty), 0);
 
             try {
-                // Diarahkan menuju endpoint controller simpan yang sudah teruji aman
                 const response = await fetch('<?php echo base_url("ordered/store"); ?>', {
                     method: 'POST',
                     headers: {
@@ -383,19 +403,25 @@
 
                 const result = await response.json();
 
-                document.getElementById('qris-loading-spinner').classList.add('d-none');
-                document.getElementById('btn-confirm-paid').disabled = false;
-
                 if (result.status === 'success') {
-                    // Hilangkan container QRIS
+                    // 1. Suntikkan nomor antrian riil dari DB ke DUA elemen penampung sekaligus
+                    document.getElementById('qris-queue-num').textContent = result.queue_num;
+                    document.getElementById('display-queue-num').textContent = result.queue_num;
+
+                    // 2. Sembunyikan container QRIS
                     const qrisStep = document.getElementById('step-qris-payment');
                     qrisStep.classList.remove('active');
                     qrisStep.classList.add('d-none');
 
-                    // Alihkan ke halaman sukses penerbitan nomor antrian
-                    goTo(4);
+                    // 3. KUNCI UTAMA: Tampilkan layar informasi nomor antrean perantara dulu
+                    const showQueueStep = document.getElementById('step-show-queue');
+                    showQueueStep.classList.remove('d-none');
+                    showQueueStep.classList.add('active');
 
-                    // Bersihkan state belanja lokal
+                    // Refresh rendering ikon Lucide baru jika ada di layar perantara
+                    lucide.createIcons();
+
+                    // 4. Bersihkan state belanjaan lokal pembeli
                     cart = {};
                     updateBadges();
                 } else {
@@ -403,10 +429,21 @@
                 }
 
             } catch (error) {
+                alert('Gagal memproses transaksi: ' + error.message);
+            } finally {
                 document.getElementById('qris-loading-spinner').classList.add('d-none');
                 document.getElementById('btn-confirm-paid').disabled = false;
-                alert('Gagal memproses transaksi: ' + error.message);
             }
+        }
+
+        // TAMBAHAN BARU: Fungsi memicu perpindahan dari info antrean menuju pemberitahuan sukses akhir
+        function selesaikanPesanan() {
+            const showQueueStep = document.getElementById('step-show-queue');
+            showQueueStep.classList.remove('active');
+            showQueueStep.classList.add('d-none');
+
+            // Pindah ke pemberitahuan sukses akhir (Step 4)
+            goTo(4);
         }
 
         function resetOrder() {

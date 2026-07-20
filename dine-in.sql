@@ -10,7 +10,7 @@
 /*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+SET FOREIGN_KEY_CHECKS=0; -- Memastikan pengecekan foreign key dimatikan secara eksplisit
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS `menus` (
   `tenant_id` int NOT NULL,
   `menu_name` varchar(100) NOT NULL,
   `menu_description` text,
-  `price` int NOT NULL DEFAULT (0),
+  `price` int NOT NULL DEFAULT 0, -- PERBAIKAN: Tanda kurung (0) dihapus
   `menu_options` varchar(255) DEFAULT NULL COMMENT 'Pilihan varian dipisahkan dengan koma. Contoh: Pedas, Sedang, Tidak Pedas',
   `menu_pict` varchar(256) DEFAULT NULL,
   `qty` int DEFAULT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `orders_master` (
   `order_name` varchar(100) NOT NULL,
   `order_phone` varchar(20) DEFAULT NULL,
   `order_type` enum('dine in','takeaway') NOT NULL,
-  `order_price` int NOT NULL DEFAULT (0),
+  `order_price` int NOT NULL DEFAULT 0, -- PERBAIKAN: Tanda kurung (0) dihapus
   `pay_status` enum('not paid','paid','expired') NOT NULL DEFAULT 'not paid',
   `queue_num` varchar(10) NOT NULL,
   `payment_method` varchar(50) DEFAULT NULL,
@@ -255,8 +255,8 @@ REPLACE INTO `users` (`id_user`, `username`, `password`, `email`, `role_id`, `te
 	(4, 'heromoto.picture', '$2y$10$eMsI6AGGW3RRw3FsJJdQauI99qPKNukM5FWUm/.NDsMshBGDe/R12', 'heromoto@heromoto.com', 3, 3, 1, '2026-07-06 19:10:53', '0000-00-00 00:00:00'),
 	(5, 'johndue', '$2y$10$zaZ4zU.oOeKh.D.9W/L2nOCkekOeQix7YiSwHnTbe3SEw/83My9Ae', 'johndue@gmail.com', 2, 2, 1, '2026-07-08 21:08:45', '0000-00-00 00:00:00');
 
-/*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
-/*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
-/*!40014 SET FOREIGN_KEY_CHECKS=IFNULL(@OLD_FOREIGN_KEY_CHECKS, 1) */;
+SET FOREIGN_KEY_CHECKS=1; -- Mengaktifkan kembali pengecekan foreign key setelah selesai
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40111 SET SQL_NOTES=IFNULL(@OLD_SQL_NOTES, 1) */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;

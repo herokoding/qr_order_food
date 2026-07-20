@@ -11,8 +11,10 @@ class Order extends CI_Controller
     {
         parent::__construct();
 
-        if (!$this->session->userdata('username')) {
-            redirect('auth', 'refresh');
+        if ($this->router->method !== 'orders_store') {
+            if (!$this->session->userdata('username')) {
+                redirect('auth', 'refresh');
+            }
         }
 
         $this->tenant_id = $this->session->userdata('tenant_id');
@@ -102,113 +104,147 @@ class Order extends CI_Controller
 
     public function orders_store()
     {
-        // 1. Tangkap data Raw JSON dari Fetch API frontend
-        $raw_input = file_get_contents('php://input');
-        $input = json_encode($raw_input) ? json_decode($raw_input, true) : [];
+        // Paksa CodeIgniter untuk tidak langsung crash saat ada error SQL
+        $this->db->db_debug = FALSE;
 
-        // Validasi dasar jika data kosong
-        if (empty($input) || empty($input['items_ordered'])) {
-            $this->output->set_content_type('application/json')->set_output(json_encode([
-                'status'  => 'error',
-                'message' => 'Keranjang belanja kosong.'
-            ]));
-            return;
-        }
+        try {
+            // 1. Ambil raw input dan decode
+            $raw_input = file_get_contents('php://input');
+            $input = json_decode($raw_input, true);
 
-        // 2. LOGIKA GENERATE NOMOR ANTRIAN HARIAN (Mulai dari 001 tiap hari baru)
-        $today = date('Y-m-d');
-        // Hitung ada berapa transaksi yang masuk pada hari ini di tabel orders_master
-        $this->db->where('DATE(created_at)', $today);
-        $total_today = $this->db->count_all_results('orders_master');
-
-        $next_number = $total_today + 1;
-        // Format nomor antrian menjadi: A-001, A-002, dst (Sangat cocok untuk model KFC/McD)
-        $queue_num = 'A-' . str_pad($next_number, 3, '0', STR_PAD_LEFT);
-
-        $now_timestamp = date('Y-m-d H:i:s');
-
-        // 3. AKTIFKAN DATABASE TRANSACTION (Penting!)
-        // Jika salah satu tabel gagal insert, seluruh data otomatis dibatalkan (rollback) agar db tidak korup
-        $this->db->trans_start();
-
-        // 4. INSERT TABEL 1: orders_master (Data transaksi utama gabungan)
-        $data_master = [
-            'queue_num'      => $queue_num,
-            'order_name'     => $input['customer_name'],
-            'order_phone'    => $input['customer_phone'],
-            'order_type'     => $input['order_type'],
-            'order_price'    => $input['total_price'],
-            'pay_status'     => 'paid', // Catatan: Untuk simulasi langsung diset 'paid' agar lari ke dapur tenant, sesuaikan jika ada kasir/QRIS
-            'payment_method' => 'QRIS',
-            'order_notes'    => $input['order_notes'],
-            'created_at'     => $now_timestamp,
-            // 'updated_at'     => $now_timestamp
-        ];
-        $this->db->insert('orders_master', $data_master);
-        $master_id = $this->db->insert_id(); // Ambil ID master yang baru saja terbuat
-
-        // 5. PENGELOMPOKAN ITEM BERDASARKAN TENANT
-        // Karena pembeli bisa beli dari banyak tenant dalam 1 transaksi, kita kelompokkan dulu itemnya
-        $items_by_tenant = [];
-        foreach ($input['items_ordered'] as $item) {
-            $items_by_tenant[$item['tenant_id']][] = $item;
-        }
-
-        // 6. LOOPING INSERT TABEL 2 (orders_tenant) & TABEL 3 (order_items)
-        foreach ($items_by_tenant as $tenant_id => $items) {
-
-            $sub_total_tenant = 0;
-            foreach ($items as $it) {
-                $sub_total_tenant += ($it['price'] * $it['qty']);
+            if (empty($input) || !is_array($input) || empty($input['items_ordered'])) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status'  => 'error',
+                    'message' => 'Keranjang belanja kosong atau format tidak valid.'
+                ]);
+                exit;
             }
 
-            // Insert ke orders_tenant (Memisahkan nota dapur per warung)
-            $data_tenant = [
-                'order_master_id' => $master_id,
-                'tenant_id'       => $tenant_id,
-                'total_price'     => $sub_total_tenant,
-                'order_status'    => 'pending', // Status awal masuk ke monitor dapur dapur
-                'created_at'      => $now_timestamp,
-                // 'updated_at'      => $now_timestamp
+            // 2. LOGIKA GENERATE NOMOR ANTRIAN HARIAN
+            $today = date('Y-m-d');
+            $this->db->where('DATE(created_at)', $today);
+            $total_today = $this->db->count_all_results('orders_master');
+
+            $next_number = $total_today + 1;
+            $queue_num = 'A-' . str_pad($next_number, 3, '0', STR_PAD_LEFT);
+            $now_timestamp = date('Y-m-d H:i:s');
+
+            // 3. AKTIFKAN DATABASE TRANSACTION
+            $this->db->trans_start();
+
+            // 4. INSERT TABEL 1: orders_master
+            $data_master = [
+                'queue_num'      => $queue_num,
+                'order_name'     => $input['customer_name'] ?? '',
+                'order_phone'    => $input['customer_phone'] ?? '',
+                'order_type'     => $input['order_type'] ?? '',
+                'order_price'    => $input['total_price'] ?? 0,
+                'pay_status'     => 'paid',
+                'payment_method' => 'QRIS',
+                'order_notes'    => $input['order_notes'] ?? '',
+                'created_at'     => $now_timestamp
             ];
-            $this->db->insert('orders_tenant', $data_tenant);
-            $sub_order_id = $this->db->insert_id(); // Ambil ID sub-order tenant
 
-            // Looping isi makanan milik tenant ini untuk dimasukkan ke detail item
-            foreach ($items as $it) {
-                $data_item = [
-                    'order_tenant_id' => $sub_order_id, // Hubungkan dengan ID orders_tenant di atas
-                    'menu_id'         => $it['menu_id'],
-                    'item_qty'        => $it['qty'],
-                    'item_price'      => $it['price'],
-                    'order_remark'    => $it['remark'], // Pilihan varian rasa (misal: Pedas)
-                    // 'created_at'      => $now_timestamp,
-                    // 'updated_at'      => $now_timestamp
-                ];
-                $this->db->insert('order_items', $data_item);
-
-                $this->db->set('qty', 'qty - ' . (int)$it['qty'], FALSE);
-                $this->db->where('id_menu', $it['menu_id']);
-                $this->db->update('menus');
+            if (!$this->db->insert('orders_master', $data_master)) {
+                $err = $this->db->error();
+                throw new Exception("Gagal di orders_master: " . $err['message']);
             }
-        }
+            $master_id = $this->db->insert_id();
 
-        // Selesaikan transaksi database
-        $this->db->trans_complete();
+            // 5. PENGELOMPOKAN ITEM BERDASARKAN TENANT
+            $items_by_tenant = [];
+            foreach ($input['items_ordered'] as $item) {
+                if (isset($item['tenant_id'])) {
+                    $items_by_tenant[$item['tenant_id']][] = $item;
+                }
+            }
 
-        // 7. CEK HASIL DAN KIRIM RESPON BALIK KE FRONTEND
-        if ($this->db->trans_status() === FALSE) {
-            // Jika ada query yang gagal
-            $this->output->set_content_type('application/json')->set_output(json_encode([
+            // 6. LOOPING INSERT TABEL 2 & TABEL 3
+            foreach ($items_by_tenant as $tenant_id => $items) {
+
+                $sub_total_tenant = 0;
+                foreach ($items as $it) {
+                    $sub_total_tenant += (($it['price'] ?? 0) * ($it['qty'] ?? 0));
+                }
+
+                $data_tenant = [
+                    'order_master_id' => $master_id,
+                    'tenant_id'       => $tenant_id,
+                    'total_price'     => $sub_total_tenant,
+                    'order_status'    => 'pending',
+                    'created_at'      => $now_timestamp
+                ];
+
+                if (!$this->db->insert('orders_tenant', $data_tenant)) {
+                    $err = $this->db->error();
+                    throw new Exception("Gagal di orders_tenant (Tenant ID " . $tenant_id . "): " . $err['message']);
+                }
+                $sub_order_id = $this->db->insert_id();
+
+                foreach ($items as $it) {
+                    $data_item = [
+                        'order_tenant_id' => $sub_order_id,
+                        'menu_id'         => $it['menu_id'] ?? null,
+                        'item_qty'        => $it['qty'] ?? 0,
+                        'item_price'      => $it['price'] ?? 0,
+                        'order_remark'    => $it['remark'] ?? ''
+                    ];
+
+                    if (!$this->db->insert('order_items', $data_item)) {
+                        $err = $this->db->error();
+                        throw new Exception("Gagal di order_items (Menu ID " . ($it['menu_id'] ?? 'NULL') . "): " . $err['message']);
+                    }
+
+                    // Potong stok menu
+                    if (!empty($it['menu_id'])) {
+                        $this->db->set('qty', 'qty - ' . (int)($it['qty'] ?? 0), FALSE);
+                        $this->db->where('id_menu', $it['menu_id']);
+                        if (!$this->db->update('menus')) {
+                            $err = $this->db->error();
+                            throw new Exception("Gagal update stok tabel 'menus': " . $err['message']);
+                        }
+                    }
+                }
+            }
+
+            // Selesaikan transaksi database
+            $this->db->trans_complete();
+
+            // KUNCI NGINX: Set header JSON dan kirim output langsung
+            header('Content-Type: application/json; charset=utf-8');
+
+            if ($this->db->trans_status() === FALSE) {
+                echo json_encode([
+                    'status'  => 'error',
+                    'message' => 'Gagal memproses transaksi di database.'
+                ]);
+            } else {
+                echo json_encode([
+                    'status'    => 'success',
+                    'queue_num' => $queue_num
+                ]);
+            }
+
+            // Paksa Nginx mencurahkan seluruh isi buffer saat ini ke FastCGI stream
+            if (ob_get_level() > 0) {
+                ob_end_flush();
+            }
+            flush();
+            exit;
+        } catch (Exception $e) {
+            // Antisipasi jika ada error PHP tak terduga
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
                 'status'  => 'error',
-                'message' => 'Gagal memproses pesanan di database.'
-            ]));
-        } else {
-            // Jika sukses, kembalikan nomor antrian agar bisa dicetak/ditampilkan di layar pembeli
-            $this->output->set_content_type('application/json')->set_output(json_encode([
-                'status'    => 'success',
-                'queue_num' => $queue_num
-            ]));
+                'message' => 'Sistem Error: ' . $e->getMessage()
+            ]);
+
+            if (ob_get_level() > 0) {
+                ob_end_flush();
+            }
+            flush();
+            exit;
         }
     }
 

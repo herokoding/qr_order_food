@@ -387,24 +387,28 @@
 
             Object.entries(cart).forEach(([tid, items]) => {
                 const t = tenants.find(x => x.id == tid);
-                tenantNames.push(t.name);
-                Object.entries(items).forEach(([mi, itemData]) => {
-                    const m = t.menus[mi];
-                    allItems.push({
-                        tenant_id: tid,
-                        menu_id: m.id_menu,
-                        name: m.menu_name,
-                        qty: itemData.qty,
-                        price: m.price,
-                        remark: itemData.option
+                if (t) {
+                    tenantNames.push(t.name);
+                    Object.entries(items).forEach(([mi, itemData]) => {
+                        const m = t.menus[mi];
+                        if (m) {
+                            allItems.push({
+                                tenant_id: tid,
+                                menu_id: m.id_menu,
+                                name: m.menu_name,
+                                qty: itemData.qty,
+                                price: m.price,
+                                remark: itemData.option
+                            });
+                        }
                     });
-                });
+                }
             });
 
             const total = allItems.reduce((s, it) => s + (it.price * it.qty), 0);
 
             try {
-                const response = await fetch('<?php echo base_url("ordered/store"); ?>', {
+                const response = await fetch('<?php echo site_url("ordered/store"); ?>', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -420,27 +424,34 @@
                     })
                 });
 
-                const result = await response.json();
+                // Trik Debugging: Ambil sebagai teks terlebih dahulu untuk menghindari crash JSON
+                const rawText = await response.text();
+
+                if (!rawText.trim()) {
+                    throw new Error('Server mengembalikan respons kosong (Kemungkinan PHP Fatal Error/Crash Database).');
+                }
+
+                let result;
+                try {
+                    result = JSON.parse(rawText);
+                } catch (e) {
+                    throw new Error('Respons server bukan JSON valid. Isi respons: ' + rawText.substring(0, 200));
+                }
 
                 if (result.status === 'success') {
-                    // 1. Suntikkan nomor antrian riil dari DB ke DUA elemen penampung sekaligus
                     document.getElementById('qris-queue-num').textContent = result.queue_num;
                     document.getElementById('display-queue-num').textContent = result.queue_num;
 
-                    // 2. Sembunyikan container QRIS
                     const qrisStep = document.getElementById('step-qris-payment');
                     qrisStep.classList.remove('active');
                     qrisStep.classList.add('d-none');
 
-                    // 3. KUNCI UTAMA: Tampilkan layar informasi nomor antrean perantara dulu
                     const showQueueStep = document.getElementById('step-show-queue');
                     showQueueStep.classList.remove('d-none');
                     showQueueStep.classList.add('active');
 
-                    // Refresh rendering ikon Lucide baru jika ada di layar perantara
                     lucide.createIcons();
 
-                    // 4. Bersihkan state belanjaan lokal pembeli
                     cart = {};
                     updateBadges();
                 } else {
@@ -448,7 +459,8 @@
                 }
 
             } catch (error) {
-                alert('Gagal memproses transaksi: ' + error.message);
+                alert('Gagal memproses transaksi:\n' + error.message);
+                console.error(error);
             } finally {
                 document.getElementById('qris-loading-spinner').classList.add('d-none');
                 document.getElementById('btn-confirm-paid').disabled = false;

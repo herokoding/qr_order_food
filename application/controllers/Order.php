@@ -289,6 +289,77 @@ class Order extends CI_Controller
         $this->load->view('templates/footer');
     }
 
+    public function export_excel()
+    {
+        $start_date = $this->input->get('start_date') ? $this->input->get('start_date') : date('Y-m-d');
+        $end_date   = $this->input->get('end_date') ? $this->input->get('end_date') : date('Y-m-d');
+
+        $history_data = $this->order->get_order_history($this->tenant_id, $start_date, $end_date);
+
+        $filename = "Laporan_Pesanan_" . $start_date . "_sd_" . $end_date . ".csv";
+
+        // Set Header HTTP
+        header("Content-Description: File Transfer");
+        header("Content-Disposition: attachment; filename=\"$filename\"");
+        header("Content-Type: application/csv; charset=utf-8");
+
+        $output = fopen('php://output', 'w');
+
+        // Tambahkan UTF-8 BOM agar simbol/karakter dibaca dengan benar oleh Excel
+        fputs($output, "\xEF\xBB\xBF");
+
+        // Header Baris Pertama (Nama Kolom)
+        fputcsv($output, ['Tanggal', 'Jam', 'No Antrean', 'Pelanggan', 'Tipe Order', 'Detail Belanja', 'Total Harga (Rp)', 'Status']);
+
+        foreach ($history_data as $row) {
+            $items = $this->order->get_order_items($row['id_sub_order']);
+            $item_list = [];
+
+            foreach ($items as $item) {
+                $remark = $item['order_remark'] ? " ({$item['order_remark']})" : '';
+                $item_list[] = $item['qty'] . 'x ' . $item['menu_name'] . $remark;
+            }
+
+            $status = ($row['order_status'] == 'done' || $row['order_status'] == 'completed') ? 'Sukses' : 'Batal';
+
+            fputcsv($output, [
+                date('d-m-Y', strtotime($row['created_at'])),
+                date('H:i', strtotime($row['created_at'])),
+                $row['queue_num'],
+                $row['order_name'],
+                strtoupper($row['order_type']),
+                implode(' | ', $item_list),
+                $row['total_price'],
+                $status
+            ]);
+        }
+
+        fclose($output);
+        exit;
+    }
+
+    public function export_pdf()
+    {
+        $start_date = $this->input->get('start_date') ? $this->input->get('start_date') : date('Y-m-d');
+        $end_date   = $this->input->get('end_date') ? $this->input->get('end_date') : date('Y-m-d');
+
+        $history_data = $this->order->get_order_history($this->tenant_id, $start_date, $end_date);
+
+        foreach ($history_data as $key => $value) {
+            $history_data[$key]['items'] = $this->order->get_order_items($value['id_sub_order']);
+        }
+
+        $data = [
+            'title'      => 'Laporan Transaksi Pesanan',
+            'history'    => $history_data,
+            'start_date' => $start_date,
+            'end_date'   => $end_date,
+        ];
+
+        // Menggunakan view cetak ringkas
+        $this->load->view('tenant/history_pdf_view', $data);
+    }
+
     public function print_receipt($id_sub_order)
     {
         if (!$this->tenant_id) {

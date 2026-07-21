@@ -2,6 +2,17 @@
     <div class="container-fluid py-4">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><?= $title; ?></h1>
+            <div class="btn-group" role="group">
+                <a href="<?= base_url('tenant/orders/export_excel?start_date=' . $start_date . '&end_date=' . $end_date); ?>"
+                    class="btn btn-success btn-sm font-weight-bold shadow-sm">
+                    <i class="fe fe-file-text mr-1"></i> Download Excel
+                </a>
+                <a href="<?= base_url('tenant/orders/export_pdf?start_date=' . $start_date . '&end_date=' . $end_date); ?>"
+                    target="_blank"
+                    class="btn btn-danger btn-sm font-weight-bold shadow-sm ml-2">
+                    <i class="fe fe-file mr-1"></i> Download PDF
+                </a>
+            </div>
         </div>
 
         <div class="row mb-4">

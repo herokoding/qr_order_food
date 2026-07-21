@@ -47,6 +47,10 @@ $route['tenant/orders/history'] = 'order/ordersHistory';
 $route['tenant/orders/print_receipt/(:any)'] = 'order/print_receipt/$1';
 $route['tenant/orders/update_status/(:any)/(:any)'] = 'order/update_status_ajax/$1/$2';
 
+// Routing Download Report
+$route['tenant/orders/export_excel'] = 'order/export_excel';
+$route['tenant/orders/export_pdf'] = 'order/export_pdf';
+
 // SSE Routing
 $route['tenant/orders_stream'] = 'orders_polling/index';
 

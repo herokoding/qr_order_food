@@ -1,0 +1,64 @@
+services:
+  dine-db:
+    image: docker.io/library/mariadb:10.11
+    container_name: dine-in-db
+    environment:
+      MARIADB_ROOT_PASSWORD: dine_root_secret   # GANTI di produksi
+      MARIADB_DATABASE: dine_in_qr
+      MARIADB_USER: dine_user
+      MARIADB_PASSWORD: dine_secret             # GANTI di produksi
+      TZ: Asia/Jakarta
+    volumes:
+      - dine-in-dbdata:/var/lib/mysql
+      - ./src/dine-in.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    networks:
+      - dine-in-net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  php:
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: php
+    container_name: dine-in-php
+    volumes:
+      - ./src:/var/www/html
+    environment:
+      TZ: Asia/Jakarta
+    depends_on:
+      dine-db:
+        condition: service_healthy
+    networks:
+      - dine-in-net
+      - dbnet
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: nginx
+    container_name: dine-in-nginx
+    ports:
+      - "8081:80"
+    volumes:
+      - ./src:/var/www/html:ro
+    depends_on:
+      - php
+    networks:
+      - dine-in-net
+    restart: unless-stopped
+
+networks:
+  dine-in-net:
+  dbnet:
+    external: true
+    name: shared-db   # network yang sudah ada; dipakai kalau nanti mau share DB
+
+volumes:
+  dine-in-dbdata:

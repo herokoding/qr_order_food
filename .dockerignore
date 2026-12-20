@@ -1,0 +1,7 @@
+# Build context tidak dipakai (semua source di-bind-mount saat runtime),
+# jadi kecualikan folder besar agar build lebih cepat.
+src/vendor
+src/assets/uploads
+src/application/logs
+src/application/cache
+.git
